@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Suraksha Saathi — Privacy-first Digital Safety Companion</title>
+  <meta name="theme-color" content="#121833" />
+  <meta name="description" content="Privacy-first message, URL and QR safety scanner with emergency SOS and local incident history." />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.svg" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cloud: "#F6F8FC",
+            heroNavy: "#121833",
+            heroCard: "#1A2247",
+            brandIndigo: "#4F46E5",
+            brandCyan: "#06B6D4",
+            safeEmerald: "#10B981",
+            safeSoft: "#ECFDF5",
+            warnAmber: "#F59E0B",
+            warnSoft: "#FFFBEB",
+            dangerRose: "#F43F5E",
+            dangerSoft: "#FFF1F2"
+          },
+          fontFamily: {
+            sans: ["Plus Jakarta Sans", "system-ui", "-apple-system", "sans-serif"],
+            mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "monospace"]
+          },
+          boxShadow: {
+            soft: "0 10px 30px -10px rgba(18, 24, 51, 0.08)",
+            card: "0 4px 20px -4px rgba(18, 24, 51, 0.06)",
+            glow: "0 12px 32px -8px rgba(79, 70, 229, 0.38)"
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-cloud: #f6f8fc;
+      --hero-navy: #121833;
+      --indigo: #4f46e5;
+      --cyan: #06b6d4;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+    }
+
+    body {
+      background-color: var(--bg-cloud);
+      color: #0f172a;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Vibrant layered radial mesh for the deep indigo hero */
+    .hero-mesh {
+      background-color: #121833;
+      background-image:
+        radial-gradient(at 15% 20%, rgba(79, 70, 229, 0.42) 0px, transparent 52%),
+        radial-gradient(at 88% 18%, rgba(6, 182, 212, 0.32) 0px, transparent 48%),
+        radial-gradient(at 55% 95%, rgba(16, 185, 129, 0.16) 0px, transparent 50%);
+    }
+
+    /* Primary vibrant gradient */
+    .btn-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #06b6d4 100%);
+      transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+    .btn-gradient:hover {
+      box-shadow: 0 12px 28px -6px rgba(79, 70, 229, 0.45);
+      transform: translateY(-1px);
+    }
+    .btn-gradient:active {
+      transform: translateY(0);
+    }
+
+    .text-gradient {
+      background: linear-gradient(90deg, #818cf8 0%, #22d3ee 55%, #34d399 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Highlighted token styles inside analyzed message */
+    .hl-urgency {
+      background: #fef3c7;
+      color: #92400e;
+      border-bottom: 2px solid #f59e0b;
+      padding: 1px 4px;
+      border-radius: 5px;
+      font-weight: 600;
+    }
+    .hl-credential {
+      background: #ffe4e6;
+      color: #9f1239;
+      border-bottom: 2px solid #f43f5e;
+      padding: 1px 4px;
+      border-radius: 5px;
+      font-weight: 600;
+    }
+    .hl-url {
+      background: #ede9fe;
+      color: #5b21b6;
+      border-bottom: 2px dashed #4f46e5;
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.88em;
+      word-break: break-all;
+    }
+    .hl-impersonation {
+      background: #e0f2fe;
+      color: #075985;
+      border-bottom: 2px solid #06b6d4;
+      padding: 1px 4px;
+      border-radius: 5px;
+      font-weight: 600;
+    }
+
+    /* Subtle floating animation for hero preview card */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .float-slow {
+      animation: floatSlow 5s ease-in-out infinite;
+    }
+
+    /* Toast transition */
+    #toast {
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== 1. STICKY GLASS NAVBAR ==================== -->
+  <header class="sticky top-0 z-50 bg-white/85 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <!-- Brand -->
+      <a href="#top" class="flex items-center gap-2.5 shrink-0 group">
+        <div class="w-9 h-9 rounded-xl btn-gradient flex items-center justify-center shadow-sm">
+          <!-- Shield + Message SVG -->
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+        </div>
+        <div class="flex flex-col leading-none">
+          <span class="text-lg font-extrabold tracking-tight text-slate-900">
+            Suraksha <span class="text-brandIndigo">Saathi</span>
+          </span>
+          <span class="font-mono text-[10px] font-semibold tracking-wider text-emerald-600 uppercase mt-0.5">
+            Local AI Engine
+          </span>
+        </div>
+      </a>
+
+      <!-- Desktop Nav Links -->
+      <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-7 text-sm font-semibold text-slate-600">
+        <a href="#scanner" class="hover:text-brandIndigo transition-colors">Message Scanner</a>
+        <a href="#link-inspector" class="hover:text-brandIndigo transition-colors">Link Inspector</a>
+        <a href="#qr-safety" class="hover:text-brandIndigo transition-colors">QR Safety</a>
+        <a href="#sos" class="hover:text-brandIndigo transition-colors">Emergency SOS</a>
+        <a href="#how-it-works" class="hover:text-brandIndigo transition-colors">How AI Detects</a>
+        <a href="#safety-guide" class="hover:text-brandIndigo transition-colors">Safety Guide</a>
+      </nav>
+
+      <!-- CTA -->
+      <a
+        href="#scanner"
+        class="inline-flex items-center justify-center px-4 py-2 rounded-xl btn-gradient text-white text-sm font-bold shadow-sm shrink-0"
+      >
+        Scan a Message
+      </a>
+    </div>
+  </header>
+
+  <main id="top" class="flex-1">
+
+    <!-- ==================== 2. HERO SECTION ==================== -->
+    <section class="hero-mesh text-white relative overflow-hidden">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20 lg:py-24">
+        <div class="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+
+          <!-- Left Copy -->
+          <div class="lg:col-span-7">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 backdrop-blur-sm mb-6">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+              <span class="font-mono text-[11px] sm:text-xs font-semibold tracking-[0.14em] text-cyan-200 uppercase">
+                Project 23 &bull; AI Cybersecurity for Mobile Users
+              </span>
+            </div>
+
+            <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-[-0.03em] leading-[1.06]">
+              Stop phishing texts<br />
+              <span class="text-gradient">before you tap.</span>
+            </h1>
+
+            <p class="mt-5 text-base sm:text-lg text-slate-300 leading-relaxed max-w-xl">
+              Suraksha Saathi inspects SMS, WhatsApp, and email messages for scam phrasing, fake urgency, and risky links right inside your browser &mdash; <strong class="text-white font-semibold">zero data ever leaves your device.</strong>
+            </p>
+
+            <!-- Dual CTAs -->
+            <div class="mt-8 flex flex-col sm:flex-row gap-3.5">
+              <a
+                href="#scanner"
+                class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl btn-gradient text-white font-bold text-sm sm:text-base shadow-glow"
+              >
+                <span>Scan a Message Now</span>
+                <span aria-hidden="true">&rarr;</span>
+              </a>
+              <button
+                id="hero-demo-btn"
+                type="button"
+                class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-semibold text-sm sm:text-base transition"
+              >
+                <svg class="w-4 h-4 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="5 3 19 12 5 21 5 3" />
+                </svg>
+                <span>Try a Scam Demo</span>
+              </button>
+            </div>
+
+            <!-- 3 Trust Stat Cards -->
+            <div class="mt-10 grid grid-cols-3 gap-3 sm:gap-4 max-w-lg">
+              <div class="rounded-2xl bg-white/5 border border-white/10 p-3.5 sm:p-4 backdrop-blur-sm">
+                <p class="font-mono text-lg sm:text-xl font-bold text-emerald-400">0 bytes</p>
+                <p class="text-[11px] sm:text-xs text-slate-300 mt-0.5">Sent to servers</p>
+              </div>
+              <div class="rounded-2xl bg-white/5 border border-white/10 p-3.5 sm:p-4 backdrop-blur-sm">
+                <p class="font-mono text-lg sm:text-xl font-bold text-cyan-300">6 Layers</p>
+                <p class="text-[11px] sm:text-xs text-slate-300 mt-0.5">NLP + URL signals</p>
+              </div>
+              <div class="rounded-2xl bg-white/5 border border-white/10 p-3.5 sm:p-4 backdrop-blur-sm">
+                <p class="font-mono text-lg sm:text-xl font-bold text-indigo-300">Instant</p>
+                <p class="text-[11px] sm:text-xs text-slate-300 mt-0.5">Plain-English verdict</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Floating Interactive Preview Card -->
+          <div class="lg:col-span-5">
+            <div class="float-slow rounded-3xl bg-heroCard/95 border border-white/15 p-5 sm:p-6 shadow-2xl backdrop-blur-md">
+              <div class="flex items-center justify-between gap-2 pb-4 border-b border-white/10">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-dangerRose"></span>
+                  <span class="font-mono text-xs font-semibold text-slate-300">LIVE SMS PREVIEW</span>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-dangerRose/20 border border-dangerRose/40 text-rose-300 font-mono text-[11px] font-bold">
+                  PHISHING &bull; 92% Risk
+                </span>
+              </div>
+
+              <div class="mt-4 rounded-2xl bg-heroNavy/80 border border-white/10 p-4 text-sm text-slate-200 leading-relaxed">
+                <p class="font-mono text-[11px] text-slate-400 mb-1.5">From: +91-98204-11902</p>
+                &ldquo;<span class="text-amber-300 font-semibold">URGENT:</span> Your bank account will be <span class="text-amber-300 font-semibold">suspended</span> in 24 hrs. Update your <span class="text-rose-300 font-semibold">KYC</span> now at <span class="font-mono text-cyan-300 underline decoration-dashed">http://bit.ly/kyc-fix</span>&rdquo;
+              </div>
+
+              <div class="mt-4 space-y-2.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-slate-300">Urgency &amp; Pressure</span>
+                  <span class="font-mono font-bold text-amber-300">+28 pts</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                  <div class="h-full bg-amber-400 rounded-full" style="width: 85%"></div>
+                </div>
+                <div class="flex items-center justify-between text-xs pt-1">
+                  <span class="text-slate-300">Shortened / HTTP Link</span>
+                  <span class="font-mono font-bold text-rose-300">+32 pts</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                  <div class="h-full bg-dangerRose rounded-full" style="width: 92%"></div>
+                </div>
+              </div>
+
+              <div class="mt-5 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-slate-300">
+                <span>Recommendation</span>
+                <span class="font-semibold text-white">Do not tap &bull; Verify in app</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20 space-y-20">
+
+      <!-- ==================== 3. 01 / AI PHISHING MESSAGE SCANNER ==================== -->
+      <section id="scanner" class="scroll-mt-24">
+        <div class="max-w-2xl mb-7">
+          <p class="font-mono text-xs font-bold uppercase tracking-[0.18em] text-brandIndigo mb-2">
+            01 / AI Message Scanner
+          </p>
+          <h2 class="text-3xl sm:text-4xl font-extrabold tracking-[-0.025em] text-slate-900">
+            Check any suspicious message
+          </h2>
+          <p class="mt-2.5 text-slate-600 text-sm sm:text-base leading-relaxed">
+            Paste an SMS, WhatsApp forward, or email snippet below. Suraksha Saathi evaluates 6 NLP and URL heuristic layers and explains every warning sign in plain English.
+          </p>
+        </div>
+
+        <div class="grid lg:grid-cols-12 gap-6 items-start">
+          <!-- Input Card -->
+          <div class="lg:col-span-6 bg-white border border-slate-200 rounded-3xl p-5 sm:p-7 shadow-soft space-y-5">
+            <div>
+              <span class="block font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2.5">
+                Try a one-click sample
+              </span>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" data-preset="kyc" class="preset-chip px-3 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-semibold transition">
+                  Bank KYC Scam
+                </button>
+                <button type="button" data-preset="delivery" class="preset-chip px-3 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-semibold transition">
+                  Fake Delivery Fee
+                </button>
+                <button type="button" data-preset="prize" class="preset-chip px-3 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-semibold transition">
+                  Prize / Lottery Scam
+                </button>
+                <button type="button" data-preset="safe" class="preset-chip px-3 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-semibold transition">
+                  Safe OTP Alert
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label for="message-input" class="block text-sm font-bold text-slate-800 mb-2">
+                Message text
+              </label>
+              <textarea
+                id="message-input"
+                rows="6"
+                placeholder="Paste the SMS, WhatsApp message, or email text you want to check..."
+                class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm sm:text-[15px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brandIndigo/30 focus:border-brandIndigo transition resize-y"
+              ></textarea>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3">
+              <button
+                id="analyze-btn"
+                type="button"
+                class="flex-1 py-3.5 px-6 rounded-xl btn-gradient text-white font-bold text-sm sm:text-base shadow-glow inline-flex items-center justify-center gap-2"
+              >
+                <span>Analyze Message</span>
+                <span aria-hidden="true">&rarr;</span>
+              </button>
+              <button
+                id="clear-btn"
+                type="button"
+                class="py-3.5 px-5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition"
+              >
+                Clear
+              </button>
+            </div>
+
+            <p class="text-xs text-slate-500 flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-emerald-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+              Analysis runs locally in JavaScript. Nothing is uploaded or stored online.
+            </p>
+          </div>
+
+          <!-- Live Analysis Results Card -->
+          <div class="lg:col-span-6 bg-white border border-slate-200 rounded-3xl p-5 sm:p-7 shadow-soft">
+            <div id="results-panel" class="space-y-6">
+              <!-- Populated dynamically by JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 4. 02 / DEEP LINK & URL INSPECTOR ==================== -->
+      <section id="link-inspector" class="scroll-mt-24">
+        <div class="max-w-2xl mb-7">
+          <p class="font-mono text-xs font-bold uppercase tracking-[0.18em] text-brandCyan mb-2">
+            02 / Deep Link &amp; URL Inspector
+          </p>
+          <h2 class="text-3xl sm:text-4xl font-extrabold tracking-[-0.025em] text-slate-900">
+            Inspect a link before you click
+          </h2>
+          <p class="mt-2.5 text-slate-600 text-sm sm:text-base leading-relaxed">
+            Instead of a mysterious black box, Suraksha Saathi combines language patterns with URL structure rules so you always know <em>why</em> a message was flagged.
+          </p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-3xl p-5 sm:p-8 shadow-soft space-y-6">
+          <div class="flex flex-col sm:flex-row gap-3">
+            <input
+              id="url-input"
+              type="text"
+              placeholder="e.g. http://secure-login.bank-verify.xyz/update"
+              class="flex-1 px-4 py-3.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brandCyan/30 focus:border-brandCyan transition"
+            />
+            <button
+              id="url-check-btn"
+              type="button"
+              class="py-3.5 px-6 rounded-xl btn-gradient text-white font-bold text-sm sm:text-base shadow-sm shrink-0"
+            >
+              Inspect URL
+            </button>
+          </div>
+
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="text-slate-500 font-medium py-1">Quick tests:</span>
+            <button type="button" data-url-sample="http://bit.ly/free-reward-99" class="url-sample px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-mono text-slate-700 transition">bit.ly shortener</button>
+            <button type="button" data-url-sample="http://192.168.1.45/login-verify" class="url-sample px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-mono text-slate-700 transition">raw IP login</button>
+            <button type="button" data-url-sample="https://paypal.com@xn--pypal-4ve.xyz/claim" class="url-sample px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-mono text-slate-700 transition">@ + punycode</button>
+            <button type="button" data-url-sample="https://www.hdfcbank.com/personal/pay" class="url-sample px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 font-mono text-emerald-700 transition">official HTTPS</button>
+          </div>
+
+          <div id="url-result" class="pt-5 border-t border-slate-200 space-y-5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 5. 03 / HOW OUR AI DETECTS SCAMS ==================== -->
+      <section id="how-it-works" class="scroll-mt-24">
+        <div class="max-w-2xl mb-7">
+          <p class="font-mono text-xs font-bold uppercase tracking-[0.18em] text-brandIndigo mb-2">
+            03 / How Our AI Detects Scams
+          </p>
+          <h2 class="text-3xl sm:text-4xl font-extrabold tracking-[-0.025em] text-slate-900">
+            Transparent hybrid detection pipeline
+          </h2>
+          <p class="mt-2.5 text-slate-600 text-sm sm:text-base leading-relaxed">
+            Suraksha Saathi combines language patterns with URL structure rules so you always know <em>why</em> a message was flagged.
+          </p>
+        </div>
+
+        <!-- 3 Educational Cards -->
+        <div class="grid md:grid-cols-3 gap-5 mb-7">
+          <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-card">
+            <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-brandIndigo flex items-center justify-center mb-4">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">Text Pattern Analysis (NLP)</h3>
+            <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+              Scans for social-engineering cues: artificial urgency, account-suspension threats, prize bait, and impersonated brands.
+            </p>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-card">
+            <div class="w-11 h-11 rounded-2xl bg-cyan-50 text-cyan-600 flex items-center justify-center mb-4">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+              </svg>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">Link &amp; Domain Heuristics</h3>
+            <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+              Inspects link encryption (HTTP vs HTTPS), shorteners, raw IP hosts, high-risk domain endings, and deceptive `@` or punycode tricks.
+            </p>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-card">
+            <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20V10" />
+                <path d="M18 20V4" />
+                <path d="M6 20v-4" />
+              </svg>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">Combined Risk Scoring</h3>
+            <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+              Produces a weighted 0&ndash;100 risk score with safe-transaction adjustments, then maps it to clear reason codes and next steps.
+            </p>
+          </div>
+        </div>
+
+        <!-- Mini Architecture Flow Diagram -->
+        <div class="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-soft">
+          <p class="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500 mb-5 text-center">
+            System Architecture Flow
+          </p>
+          <div class="flex flex-col md:flex-row items-center justify-between gap-3">
+            <div class="w-full md:flex-1 rounded-2xl bg-slate-50 border border-slate-200 p-4 text-center">
+              <p class="font-mono text-[11px] text-slate-400">STEP 1</p>
+              <p class="text-sm font-bold text-slate-900 mt-0.5">Message Input</p>
+            </div>
+            <span class="text-brandIndigo font-bold text-lg rotate-90 md:rotate-0" aria-hidden="true">&rarr;</span>
+            <div class="w-full md:flex-1 rounded-2xl bg-indigo-50 border border-indigo-200 p-4 text-center">
+              <p class="font-mono text-[11px] text-indigo-500">STEP 2</p>
+              <p class="text-sm font-bold text-indigo-900 mt-0.5">Text Tokenizer</p>
+            </div>
+            <span class="text-brandIndigo font-bold text-lg rotate-90 md:rotate-0" aria-hidden="true">&rarr;</span>
+            <div class="w-full md:flex-1 rounded-2xl bg-cyan-50 border border-cyan-200 p-4 text-center">
+              <p class="font-mono text-[11px] text-cyan-600">STEP 3</p>
+              <p class="text-sm font-bold text-cyan-950 mt-0.5">Feature Extractor</p>
+            </div>
+            <span class="text-brandIndigo font-bold text-lg rotate-90 md:rotate-0" aria-hidden="true">&rarr;</span>
+            <div class="w-full md:flex-1 rounded-2xl bg-amber-50 border border-amber-200 p-4 text-center">
+              <p class="font-mono text-[11px] text-amber-600">STEP 4</p>
+              <p class="text-sm font-bold text-amber-950 mt-0.5">Hybrid Risk Engine</p>
+            </div>
+            <span class="text-brandIndigo font-bold text-lg rotate-90 md:rotate-0" aria-hidden="true">&rarr;</span>
+            <div class="w-full md:flex-1 rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-center">
+              <p class="font-mono text-[11px] text-emerald-600">STEP 5</p>
+              <p class="text-sm font-bold text-emerald-950 mt-0.5">Plain-English Verdict</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 6. 04 / QR & CAMERA SAFETY ==================== -->
+      <section id="qr-safety" class="scroll-mt-24">
+        <div class="max-w-2xl mb-7">
+          <p class="font-mono text-xs font-bold uppercase tracking-[0.18em] text-cyan-600 mb-2">04 / QR &amp; Camera Safety</p>
+          <h2 class="text-3xl sm:text-4xl font-extrabold tracking-[-0.025em] text-slate-900">Scan QR codes without opening them</h2>
+          <p class="mt-2.5 text-slate-600 text-sm sm:text-base leading-relaxed">Use your camera to read a QR code, then inspect the destination before your browser opens it. Camera frames never leave your device.</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-3xl p-5 sm:p-8 shadow-soft">
+          <div class="grid lg:grid-cols-2 gap-6">
+            <div>
+              <div id="qr-video-wrap" class="hidden rounded-2xl overflow-hidden bg-slate-950 aspect-video relative">
+                <video id="qr-video" class="w-full h-full object-cover" muted playsinline></video>
+                <div class="absolute inset-4 border-2 border-cyan-300/80 rounded-2xl pointer-events-none"></div>
+              </div>
+              <div id="qr-placeholder" class="rounded-2xl bg-slate-950 aspect-video flex items-center justify-center text-center p-8">
+                <div>
+                  <div class="w-14 h-14 mx-auto rounded-2xl bg-cyan-400/10 text-cyan-300 flex items-center justify-center">
+                    <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>
+                  </div>
+                  <p class="text-slate-300 text-sm mt-3">Camera preview will appear here.</p>
+                </div>
+              </div>
+              <div class="flex gap-3 mt-3">
+                <button id="qr-start-btn" type="button" class="flex-1 py-3 rounded-xl btn-gradient text-white font-bold text-sm">Start camera scan</button>
+                <button id="qr-stop-btn" type="button" class="hidden py-3 px-5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-sm">Stop</button>
+              </div>
+              <label for="qr-file-input" class="mt-3 flex items-center justify-center gap-2 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-50 cursor-pointer">
+                Upload a QR image instead
+              </label>
+              <input id="qr-file-input" type="file" accept="image/*" class="hidden" />
+              <p id="qr-status" class="text-xs text-slate-500 mt-3">Requires HTTPS or localhost and camera permission. BarcodeDetector support varies by browser.</p>
+            </div>
+            <div id="qr-result" class="rounded-2xl bg-slate-50 border border-slate-200 p-5">
+              <p class="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500">Decoded content</p>
+              <p class="text-sm text-slate-500 mt-3">No QR code scanned yet.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 7. 05 / EMERGENCY SOS ==================== -->
+      <section id="sos" class="scroll-mt-24">
+        <div class="max-w-2xl mb-7">
+          <p class="font-mono text-xs font-bold uppercase tracking-[0.18em] text-rose-500 mb-2">05 / Emergency SOS</p>
+          <h2 class="text-3xl sm:text-4xl font-extrabold tracking-[-0.025em] text-slate-900">Share your location when you need help</h2>
+          <p class="mt-2.5 text-slate-600 text-sm sm:text-base leading-relaxed">Create a ready-to-send emergency message with your current location. Suraksha Saathi never sends it automatically; you choose the contact and confirm sharing.</p>
+        </div>
+        <div class="bg-heroNavy text-white rounded-3xl p-6 sm:p-8 shadow-soft">
+          <div class="grid md:grid-cols-3 gap-4">
+            <button id="sos-location-btn" type="button" class="p-5 rounded-2xl bg-white/10 border border-white/15 text-left hover:bg-white/15 transition">
+              <span class="font-mono text-[10px] text-cyan-300 uppercase">STEP 1</span>
+              <span class="block font-bold mt-1">Get current location</span>
+              <span class="block text-xs text-slate-300 mt-1">GPS permission is requested only when you tap.</span>
+            </button>
+            <button id="sos-share-btn" type="button" class="p-5 rounded-2xl bg-rose-500 text-left hover:bg-rose-400 transition">
+              <span class="font-mono text-[10px] text-rose-100 uppercase">STEP 2</span>
+              <span class="block font-bold mt-1">Share emergency message</span>
+              <span class="block text-xs text-rose-100 mt-1">Opens your phone's share sheet.</span>
+            </button>
+            <a href="tel:112" class="p-5 rounded-2xl bg-white text-heroNavy text-left hover:bg-slate-100 transition">
+              <span class="font-mono text-[10px] text-rose-600 uppercase">INDIA</span>
+              <span class="block font-bold mt-1">Call emergency: 112</span>
+              <span class="block text-xs text-slate-500 mt-1">Police, fire and ambulance emergency number.</span>
+            </a>
+          </div>
+          <div id="sos-status" class="mt-5 p-4 rounded-2xl bg-black/20 text-sm text-slate-300">Location has not been requested.</div>
+        </div>
+      </section>
+
+      <!-- ==================== 8. 06 / SAATHI VAULT ==================== -->
+      <section id="saathi-vault" class="scroll-mt-24">
+        <div class="max-w-2xl mb-7">
+          <p class="font-mono text-xs font-bold uppercase tracking-[0.18em] text-emerald-600 mb-2">06 / Saathi Vault</p>
+          <h2 class="text-3xl sm:text-4xl font-extrabold tracking-[-0.025em] text-slate-900">Your private scan history</h2>
+          <p class="mt-2.5 text-slate-600 text-sm sm:text-base leading-relaxed">The last 20 message scans stay only in this browser. No account, cloud sync, or server upload is used.</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-3xl p-5 sm:p-7 shadow-soft">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <span id="vault-count" class="font-mono text-xs font-bold text-slate-500">0 LOCAL SCANS</span>
+            <button id="vault-clear-btn" type="button" class="text-xs font-semibold text-rose-600 hover:text-rose-800">Clear local history</button>
+          </div>
+          <div id="vault-list" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- ==================== 9. 07 / COMMON MOBILE SCAM PATTERNS ==================== -->
+      <section id="safety-guide" class="scroll-mt-24">
+        <div class="max-w-2xl mb-7">
+          <p class="font-mono text-xs font-bold uppercase tracking-[0.18em] text-rose-500 mb-2">
+            07 / Common Mobile Scam Patterns
+          </p>
+          <h2 class="text-3xl sm:text-4xl font-extrabold tracking-[-0.025em] text-slate-900">
+            Recognize the 4 most common tricks
+          </h2>
+          <p class="mt-2.5 text-slate-600 text-sm sm:text-base leading-relaxed">
+            Tap any scam type below to see a real-world example and the exact red flags that give it away.
+          </p>
+        </div>
+
+        <div id="scam-accordion" class="grid md:grid-cols-2 gap-4">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- ==================== 10. 08 / RECOVERY CHECKLIST ==================== -->
+      <section id="recovery" class="scroll-mt-24">
+        <div class="max-w-2xl mb-7">
+          <p class="font-mono text-xs font-bold uppercase tracking-[0.18em] text-emerald-600 mb-2">
+            08 / Calm Recovery Plan
+          </p>
+          <h2 class="text-3xl sm:text-4xl font-extrabold tracking-[-0.025em] text-slate-900">
+            If you already clicked or replied
+          </h2>
+          <p class="mt-2.5 text-slate-600 text-sm sm:text-base leading-relaxed">
+            Don&rsquo;t panic. Work through these 6 practical steps in order to protect your accounts and device.
+          </p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-soft space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span id="recovery-count" class="font-mono text-sm font-bold text-brandIndigo">0 of 6 completed</span>
+            </div>
+            <button id="recovery-reset-btn" type="button" class="text-xs font-semibold text-slate-500 hover:text-brandIndigo transition">
+              Reset checklist
+            </button>
+          </div>
+
+          <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+            <div id="recovery-bar" class="h-full btn-gradient rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+
+          <div id="recovery-items" class="grid sm:grid-cols-2 gap-3.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- ==================== 8. DOWNLOADABLE REPORT & FOOTER ==================== -->
+    <section class="hero-mesh text-white mt-6">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-16 flex flex-col md:flex-row md:items-center md:justify-between gap-8">
+        <div class="max-w-xl">
+          <p class="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-cyan-300 mb-3">
+            Export &amp; Portfolio Ready
+          </p>
+          <h2 class="text-3xl sm:text-4xl font-extrabold tracking-[-0.025em] leading-tight">
+            Need a record of your scan?
+          </h2>
+          <p class="mt-3 text-slate-300 text-sm sm:text-base leading-relaxed">
+            Download the latest message verdict, signal breakdown, URL inspection, and session feedback log as a clean <code class="font-mono text-cyan-300">.json</code> report.
+          </p>
+        </div>
+        <button
+          id="download-report-btn"
+          type="button"
+          class="inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-xl bg-white hover:bg-slate-100 text-heroNavy font-bold text-sm sm:text-base shadow-lg shrink-0 transition"
+        >
+          <svg class="w-5 h-5 text-brandIndigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span>Download JSON Report</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-[#0B0F21] text-slate-400 border-t border-white/10">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="flex items-center gap-2.5">
+        <div class="w-7 h-7 rounded-lg btn-gradient flex items-center justify-center">
+          <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+        </div>
+        <span class="text-white font-bold text-sm">Suraksha Saathi</span>
+      </div>
+      <p class="text-xs leading-relaxed">
+        Suraksha Saathi &mdash; AI Phishing &amp; Scam Message Detector for Mobile Users. Educational NLP/heuristic demo running 100% locally in your browser.
+      </p>
+      <p class="text-xs font-mono text-slate-500 shrink-0">&copy; 2026 Suraksha Saathi</p>
+    </div>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 opacity-0 translate-y-3 pointer-events-none">
+    <div class="px-4 py-3 rounded-xl bg-heroNavy text-white text-xs sm:text-sm font-medium shadow-xl border border-white/15 flex items-center gap-2.5">
+      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span id="toast-message">Done.</span>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT ENGINE ==================== -->
+  <script>
+    // ---------- HELPERS ----------
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toast-message").textContent = msg;
+      toast.classList.remove("opacity-0", "translate-y-3", "pointer-events-none");
+      clearTimeout(window.__vtToastTimer);
+      window.__vtToastTimer = setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-3", "pointer-events-none");
+      }, 2800);
+    }
+
+    // ---------- DATA: PRESETS & KEYWORD DICTIONARIES ----------
+    const MESSAGE_PRESETS = {
+      kyc: "URGENT: Dear Customer, your bank account will be SUSPENDED within 24 hours due to expired KYC. Verify your PAN and login immediately at http://bit.ly/bank-kyc-update to avoid permanent block.",
+      delivery: "PostOffice Notice: Delivery of your parcel #IN4420 failed due to incomplete address. Pay the Rs 25 redelivery fee tonight or it will be returned: http://parcel-redeliver.xyz/pay",
+      prize: "CONGRATULATIONS!! You WON a Rs 50,000 cashback lottery reward! Claim your prize now before it expires by entering your UPI PIN at http://claim-bonus.top/win",
+      safe: "HDFC Bank: 482910 is your OTP for a transaction of INR 650.00 at Metro Grocery. Valid for 10 mins. Do not share this OTP with anyone."
+    };
+
+    const URGENCY_TERMS = [
+      "urgent", "immediately", "suspended", "suspend", "blocked", "block", "locked",
+      "expire", "expired", "expires", "24 hours", "tonight", "final warning",
+      "act now", "right away", "permanent block", "failed"
+    ];
+    const IMPERSONATION_TERMS = [
+      "bank", "dear customer", "postoffice", "irs", "income tax", "customs",
+      "support team", "security alert", "account department", "rbi", "police", "fedex", "dhl"
+    ];
+    const CREDENTIAL_TERMS = [
+      "kyc", "verify", "pan", "password", "pin", "upi pin", "cvv", "login",
+      "cashback", "lottery", "won", "prize", "reward", "claim", "fee", "refund", "redelivery"
+    ];
+    const SHORTENERS = ["bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "rb.gy", "is.gd", "cutt.ly"];
+    const SUSPICIOUS_TLDS = [".xyz", ".top", ".click", ".zip", ".tk", ".ml", ".ga", ".cf", ".buzz", ".loan"];
+
+    let latestMessageResult = null;
+    let latestUrlResult = null;
+    let feedbackLog = [];
+    try {
+      feedbackLog = JSON.parse(localStorage.getItem("ss_feedback") || "[]");
+    } catch (error) {
+      localStorage.removeItem("ss_feedback");
+    }
+
+    // ---------- 01 / 6-LAYER MESSAGE ANALYSIS ENGINE ----------
+    function analyzeMessage(rawText) {
+      const text = (rawText || "").trim();
+      const lower = text.toLowerCase();
+
+      // Layer 1: Urgency & Pressure
+      const urgencyHits = URGENCY_TERMS.filter(t => lower.includes(t));
+      const urgencyPts = Math.min(28, urgencyHits.length * 10);
+
+      // Layer 2: Impersonation / Authority
+      const impHits = IMPERSONATION_TERMS.filter(t => lower.includes(t));
+      const impPts = Math.min(18, impHits.length * 9);
+
+      // Layer 3: Financial / Credential Request
+      const credHits = CREDENTIAL_TERMS.filter(t => lower.includes(t));
+      const credPts = Math.min(28, credHits.length * 9);
+
+      // Layer 4: Suspicious URL / Shortener
+      const urlRegex = /(https?:\/\/[^\s]+)/gi;
+      const urls = text.match(urlRegex) || [];
+      let urlPts = 0;
+      const urlNotes = [];
+      urls.forEach(u => {
+        const ul = u.toLowerCase();
+        if (ul.startsWith("http://")) { urlPts += 14; urlNotes.push("Unencrypted HTTP"); }
+        if (SHORTENERS.some(s => ul.includes(s))) { urlPts += 18; urlNotes.push("Shortened URL"); }
+        if (SUSPICIOUS_TLDS.some(tld => ul.includes(tld))) { urlPts += 18; urlNotes.push("High-risk TLD"); }
+        if (/https?:\/\/\d{1,3}(\.\d{1,3}){3}/.test(ul)) { urlPts += 22; urlNotes.push("Raw IP host"); }
+      });
+      urlPts = Math.min(32, urlPts);
+
+      // Layer 5: Grammar / Obfuscation
+      const exclamationCount = (text.match(/!/g) || []).length;
+      const capsWords = (text.match(/\b[A-Z]{4,}\b/g) || []).length;
+      let obfPts = 0;
+      if (exclamationCount >= 2) obfPts += 6;
+      if (capsWords >= 2) obfPts += 6;
+      if (/(\$\d|rs\.?\s*\d|inr\s*\d)/i.test(text) && (credHits.length || urgencyHits.length)) obfPts += 4;
+      obfPts = Math.min(14, obfPts);
+
+      // Layer 6: Safe Transactional Pattern (reduces false positives on real OTPs)
+      const isSafeOtp = (lower.includes("otp") || lower.includes("valid for")) &&
+        lower.includes("do not share") &&
+        urls.length === 0;
+      const safeAdj = isSafeOtp ? -28 : 0;
+
+      const rawScore = urgencyPts + impPts + credPts + urlPts + obfPts + safeAdj;
+      const score = Math.max(4, Math.min(98, rawScore));
+
+      // Verdict mapping
+      let verdict = "Safe";
+      let badgeCls = "bg-safeSoft text-emerald-700 border-emerald-200";
+      let gaugeColor = "#10B981";
+      let advice = "This message looks like a normal, low-risk text. Still, never share OTPs or PINs with anyone who calls you.";
+
+      if (score >= 60) {
+        verdict = "Likely Phishing";
+        badgeCls = "bg-dangerSoft text-rose-700 border-rose-200";
+        gaugeColor = "#F43F5E";
+        advice = "High risk of a scam. Do not tap any links, reply, or pay any fee. Delete the message and verify directly inside your official bank or carrier app.";
+      } else if (score >= 30) {
+        verdict = "Suspicious";
+        badgeCls = "bg-warnSoft text-amber-800 border-amber-200";
+        gaugeColor = "#F59E0B";
+        advice = "Treat this with caution. Confirm the sender independently using an official phone number or app before taking action.";
+      }
+
+      // Highlighted HTML
+      let highlighted = escapeHtml(text);
+      const urlPlaceholders = [];
+      highlighted = highlighted.replace(urlRegex, match => {
+        const idx = urlPlaceholders.length;
+        urlPlaceholders.push(`<span class="hl-url">${match}</span>`);
+        return `__VT_URL_${idx}__`;
+      });
+      CREDENTIAL_TERMS.forEach(term => {
+        const re = new RegExp(`\\b(${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})\\b`, "gi");
+        highlighted = highlighted.replace(re, `<span class="hl-credential">$1</span>`);
+      });
+      URGENCY_TERMS.forEach(term => {
+        const re = new RegExp(`\\b(${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})\\b`, "gi");
+        highlighted = highlighted.replace(re, `<span class="hl-urgency">$1</span>`);
+      });
+      IMPERSONATION_TERMS.forEach(term => {
+        const re = new RegExp(`\\b(${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})\\b`, "gi");
+        highlighted = highlighted.replace(re, `<span class="hl-impersonation">$1</span>`);
+      });
+      urlPlaceholders.forEach((html, idx) => {
+        highlighted = highlighted.replace(`__VT_URL_${idx}__`, html);
+      });
+
+      const layers = [
+        { name: "Urgency & Pressure", pts: urgencyPts, max: 28, detail: urgencyHits.length ? urgencyHits.slice(0, 3).join(", ") : "None detected", tone: "amber" },
+        { name: "Impersonation / Authority", pts: impPts, max: 18, detail: impHits.length ? impHits.slice(0, 2).join(", ") : "None detected", tone: "cyan" },
+        { name: "Financial / Credential Request", pts: credPts, max: 28, detail: credHits.length ? credHits.slice(0, 3).join(", ") : "None detected", tone: "rose" },
+        { name: "Suspicious URL / Shortener", pts: urlPts, max: 32, detail: urlNotes.length ? [...new Set(urlNotes)].join(", ") : (urls.length ? "Standard link found" : "No links"), tone: "indigo" },
+        { name: "Grammar / Obfuscation", pts: obfPts, max: 14, detail: obfPts > 0 ? "Excess caps, punctuation, or money bait" : "Normal tone", tone: "amber" },
+        { name: "Safe Transactional Pattern", pts: safeAdj, max: 28, detail: isSafeOtp ? "Matches genuine OTP safety wording" : "Not triggered", tone: "emerald" }
+      ];
+
+      return { text, score, verdict, badgeCls, gaugeColor, advice, highlighted, layers };
+    }
+
+    function renderAnalysisResult() {
+      const text = document.getElementById("message-input").value.trim();
+      const panel = document.getElementById("results-panel");
+
+      if (!text) {
+        latestMessageResult = null;
+        panel.innerHTML = `
+          <div class="py-12 text-center space-y-3">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-50 text-brandIndigo flex items-center justify-center">
+              <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800">Ready to scan</h3>
+            <p class="text-sm text-slate-500 max-w-xs mx-auto">
+              Paste a message on the left or click a sample chip to see the animated risk gauge and highlighted signals.
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      const res = analyzeMessage(text);
+      latestMessageResult = res;
+
+      const circumference = 2 * Math.PI * 42;
+      const dashOffset = circumference - (res.score / 100) * circumference;
+
+      panel.innerHTML = `
+        <!-- Top Gauge + Verdict -->
+        <div class="flex flex-col sm:flex-row sm:items-center gap-5 pb-5 border-b border-slate-100">
+          <div class="relative w-24 h-24 shrink-0 flex items-center justify-center">
+            <svg class="w-24 h-24 -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
+              <circle cx="50" cy="50" r="42" fill="none" stroke="#E2E8F0" stroke-width="9" />
+              <circle
+                cx="50" cy="50" r="42" fill="none"
+                stroke="${res.gaugeColor}"
+                stroke-width="9"
+                stroke-linecap="round"
+                stroke-dasharray="${circumference}"
+                stroke-dashoffset="${dashOffset}"
+                style="transition: stroke-dashoffset 0.6s ease-out;"
+              />
+            </svg>
+            <div class="absolute text-center">
+              <span class="block font-mono text-2xl font-extrabold leading-none text-slate-900">${res.score}</span>
+              <span class="font-mono text-[10px] text-slate-400">/100</span>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold border ${res.badgeCls}">
+              ${res.verdict}
+            </span>
+            <p class="text-sm text-slate-700 leading-relaxed">
+              <strong class="text-slate-900">What you should do next:</strong> ${escapeHtml(res.advice)}
+            </p>
+          </div>
+        </div>
+
+        <!-- Highlighted Message View -->
+        <div>
+          <p class="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+            Highlighted message view
+          </p>
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-800 leading-relaxed">
+            ${res.highlighted}
+          </div>
+        </div>
+
+        <!-- 6-Layer Signal Breakdown -->
+        <div>
+          <p class="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+            6-layer signal breakdown
+          </p>
+          <div class="grid sm:grid-cols-2 gap-2.5">
+            ${res.layers.map(layer => {
+              const active = layer.pts !== 0;
+              const chipColor = layer.pts < 0
+                ? "text-emerald-700 bg-emerald-50 border-emerald-200"
+                : active
+                  ? "text-slate-900 bg-white border-slate-200"
+                  : "text-slate-400 bg-slate-50/70 border-slate-100";
+              const ptsLabel = layer.pts > 0 ? `+${layer.pts}` : `${layer.pts}`;
+              return `
+                <div class="p-3 rounded-xl border ${chipColor}">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold leading-snug">${escapeHtml(layer.name)}</span>
+                    <span class="font-mono text-xs font-bold shrink-0">${ptsLabel} pts</span>
+                  </div>
+                  <p class="text-[11px] text-slate-500 mt-1 truncate">${escapeHtml(layer.detail)}</p>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+
+        <!-- Feedback Toggle -->
+        <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <span class="text-xs font-medium text-slate-500">Was this verdict helpful?</span>
+          <div class="flex gap-2">
+            <button type="button" data-fb="accurate" class="fb-btn px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-semibold transition">
+              Accurate
+            </button>
+            <button type="button" data-fb="false_positive" class="fb-btn px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-semibold transition">
+              False Positive
+            </button>
+          </div>
+        </div>
+      `;
+
+      panel.querySelectorAll(".fb-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          feedbackLog.push({
+            timestamp: new Date().toISOString(),
+            verdict: res.verdict,
+            score: res.score,
+            feedback: btn.dataset.fb,
+            snippet: res.text.slice(0, 100)
+          });
+          try {
+            localStorage.setItem("ss_feedback", JSON.stringify(feedbackLog.slice(-50)));
+          } catch (error) {
+            showToast("Feedback could not be saved in this browser.");
+            return;
+          }
+          showToast(`Feedback saved locally (${feedbackLog.length} logged).`);
+        });
+      });
+    }
+
+    // Wire up Message Scanner buttons
+    document.querySelectorAll(".preset-chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById("message-input").value = MESSAGE_PRESETS[btn.dataset.preset];
+        renderAnalysisResult();
+        saveVaultScan(latestMessageResult);
+      });
+    });
+    document.getElementById("analyze-btn").addEventListener("click", () => {
+      renderAnalysisResult();
+      saveVaultScan(latestMessageResult);
+    });
+    document.getElementById("clear-btn").addEventListener("click", () => {
+      document.getElementById("message-input").value = "";
+      renderAnalysisResult();
+    });
+    document.getElementById("hero-demo-btn").addEventListener("click", () => {
+      document.getElementById("message-input").value = MESSAGE_PRESETS.kyc;
+      renderAnalysisResult();
+      saveVaultScan(latestMessageResult);
+      document.getElementById("scanner").scrollIntoView({ behavior: "smooth" });
+    });
+
+    // ---------- 02 / DEEP LINK & URL INSPECTOR ----------
+    function inspectUrl(rawInput) {
+      const box = document.getElementById("url-result");
+      const raw = (rawInput || "").trim();
+
+      if (!raw) {
+        latestUrlResult = null;
+        box.innerHTML = `<p class="text-sm text-slate-500">Enter a URL above or pick a quick test to inspect its structure.</p>`;
+        return;
+      }
+
+      const normalized = /^https?:\/\//i.test(raw) ? raw : `http://${raw}`;
+      let parsed;
+      try {
+        parsed = new URL(normalized);
+      } catch {
+        box.innerHTML = `<p class="text-sm text-rose-600 font-semibold">That doesn&rsquo;t look like a valid URL. Try including a domain like <code class="font-mono">example.com</code>.</p>`;
+        return;
+      }
+
+      const protocol = parsed.protocol.replace(":", "");
+      const host = parsed.hostname.toLowerCase();
+      const parts = host.split(".");
+      const rootDomain = parts.length >= 2 ? parts.slice(-2).join(".") : host;
+      const subdomain = parts.length > 2 ? parts.slice(0, -2).join(".") : "(none)";
+      const path = parsed.pathname + parsed.search;
+
+      const flags = [];
+      let safety = 100;
+
+      if (protocol === "http") {
+        flags.push("Unencrypted HTTP connection — data sent here isn't protected.");
+        safety -= 25;
+      }
+      if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) {
+        flags.push("Raw IP address used instead of a real domain name.");
+        safety -= 40;
+      }
+      if (SHORTENERS.some(s => host === s || host.endsWith(`.${s}`))) {
+        flags.push("URL shortener hides the actual destination website.");
+        safety -= 30;
+      }
+      if (SUSPICIOUS_TLDS.some(tld => host.endsWith(tld))) {
+        flags.push(`High-risk domain ending (${host.slice(host.lastIndexOf("."))}) frequently used in scams.`);
+        safety -= 28;
+      }
+      if (parts.length > 3) {
+        flags.push("Excessive subdomains can be used to imitate a trusted brand.");
+        safety -= 18;
+      }
+      if (raw.includes("@")) {
+        flags.push("Contains the '@' trick — browsers ignore text before '@' and open the host after it.");
+        safety -= 35;
+      }
+      if (host.includes("xn--")) {
+        flags.push("Punycode (xn--) detected — possible lookalike international characters.");
+        safety -= 35;
+      }
+
+      safety = Math.max(5, Math.min(100, safety));
+      const label = safety >= 80 ? "Looks Clean" : safety >= 50 ? "Use Caution" : "High Risk Link";
+      const badgeCls = safety >= 80
+        ? "bg-safeSoft text-emerald-700 border-emerald-200"
+        : safety >= 50
+          ? "bg-warnSoft text-amber-800 border-amber-200"
+          : "bg-dangerSoft text-rose-700 border-rose-200";
+
+      latestUrlResult = { input: raw, protocol, subdomain, rootDomain, path, safetyScore: safety, label, flags };
+
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="px-3 py-1 rounded-full text-xs font-bold border ${badgeCls}">${label}</span>
+            <span class="font-mono text-sm font-bold text-slate-800">Safety Score: ${safety}/100</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+            <p class="font-mono text-[10px] uppercase text-slate-400 font-bold">Protocol</p>
+            <p class="font-mono text-sm font-bold mt-1 ${protocol === "https" ? "text-emerald-600" : "text-rose-600"}">${escapeHtml(protocol)}://</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+            <p class="font-mono text-[10px] uppercase text-slate-400 font-bold">Subdomain</p>
+            <p class="font-mono text-sm font-bold mt-1 text-slate-800 truncate">${escapeHtml(subdomain)}</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-200">
+            <p class="font-mono text-[10px] uppercase text-indigo-500 font-bold">Root Domain</p>
+            <p class="font-mono text-sm font-bold mt-1 text-indigo-900 truncate">${escapeHtml(rootDomain)}</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+            <p class="font-mono text-[10px] uppercase text-slate-400 font-bold">Path</p>
+            <p class="font-mono text-sm font-bold mt-1 text-slate-800 truncate">${escapeHtml(path || "/")}</p>
+          </div>
+        </div>
+
+        <ul class="space-y-1.5 text-sm text-slate-600 list-disc pl-5">
+          ${(flags.length ? flags : ["No structural red flags detected. Always double-check that the root domain matches the official brand."]).map(f => `<li>${escapeHtml(f)}</li>`).join("")}
+        </ul>
+      `;
+    }
+
+    document.getElementById("url-check-btn").addEventListener("click", () => {
+      inspectUrl(document.getElementById("url-input").value);
+    });
+    document.querySelectorAll(".url-sample").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById("url-input").value = btn.dataset.urlSample;
+        inspectUrl(btn.dataset.urlSample);
+      });
+    });
+
+    // ---------- 04 / QR CAMERA & IMAGE SCANNER ----------
+    let qrStream = null;
+    let qrAnimationFrame = null;
+    let qrDetector = null;
+    let qrScanning = false;
+
+    function setQrStatus(message, tone = "slate") {
+      const status = document.getElementById("qr-status");
+      status.textContent = message;
+      status.className = `text-xs mt-3 ${tone === "rose" ? "text-rose-600" : tone === "emerald" ? "text-emerald-600" : "text-slate-500"}`;
+    }
+
+    function stopQrCamera() {
+      qrScanning = false;
+      if (qrAnimationFrame) cancelAnimationFrame(qrAnimationFrame);
+      qrAnimationFrame = null;
+      if (qrStream) qrStream.getTracks().forEach(track => track.stop());
+      qrStream = null;
+      document.getElementById("qr-video-wrap").classList.add("hidden");
+      document.getElementById("qr-placeholder").classList.remove("hidden");
+      document.getElementById("qr-start-btn").classList.remove("hidden");
+      document.getElementById("qr-stop-btn").classList.add("hidden");
+    }
+
+    function showQrDecoded(value) {
+      const result = document.getElementById("qr-result");
+      const safeValue = escapeHtml(value);
+      const looksUrl = /^https?:\/\/|^www\./i.test(value.trim());
+      result.innerHTML = `
+        <p class="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500">Decoded content</p>
+        <div class="mt-3 p-3 rounded-xl bg-white border border-slate-200 font-mono text-xs break-all">${safeValue}</div>
+        ${looksUrl ? `<button id="qr-inspect-btn" type="button" class="mt-3 w-full py-2.5 rounded-xl btn-gradient text-white text-xs font-bold">Inspect destination safely</button>` : `<p class="text-xs text-slate-500 mt-3">This QR code does not look like a web URL. Verify the content before acting.</p>`}
+      `;
+      if (looksUrl) {
+        document.getElementById("qr-inspect-btn").addEventListener("click", () => {
+          document.getElementById("url-input").value = value;
+          inspectUrl(value);
+          document.getElementById("link-inspector").scrollIntoView({ behavior: "smooth" });
+        });
+      }
+    }
+
+    async function scanQrFrame() {
+      if (!qrScanning || !qrDetector) return;
+      const video = document.getElementById("qr-video");
+      try {
+        const codes = await qrDetector.detect(video);
+        if (codes.length) {
+          stopQrCamera();
+          showQrDecoded(codes[0].rawValue);
+          setQrStatus("QR code decoded. Review it before opening.", "emerald");
+          return;
+        }
+      } catch (error) {
+        stopQrCamera();
+        setQrStatus("The camera scan stopped because this browser could not decode the frame.", "rose");
+        return;
+      }
+      qrAnimationFrame = requestAnimationFrame(scanQrFrame);
+    }
+
+    document.getElementById("qr-start-btn").addEventListener("click", async () => {
+      if (!("BarcodeDetector" in window)) {
+        setQrStatus("This browser lacks BarcodeDetector. Upload a QR image instead.", "rose");
+        return;
+      }
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setQrStatus("Camera access is unavailable. Upload a QR image instead.", "rose");
+        return;
+      }
+      try {
+        qrDetector = new BarcodeDetector({ formats: ["qr_code"] });
+        qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+        const video = document.getElementById("qr-video");
+        video.srcObject = qrStream;
+        await video.play();
+        document.getElementById("qr-video-wrap").classList.remove("hidden");
+        document.getElementById("qr-placeholder").classList.add("hidden");
+        document.getElementById("qr-start-btn").classList.add("hidden");
+        document.getElementById("qr-stop-btn").classList.remove("hidden");
+        qrScanning = true;
+        setQrStatus("Camera active. Hold the QR code inside the frame.", "emerald");
+        scanQrFrame();
+      } catch (error) {
+        stopQrCamera();
+        setQrStatus("Camera permission was denied or the camera is unavailable.", "rose");
+      }
+    });
+    document.getElementById("qr-stop-btn").addEventListener("click", () => {
+      stopQrCamera();
+      setQrStatus("Camera scan stopped.");
+    });
+    document.getElementById("qr-file-input").addEventListener("change", async event => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      if (!("BarcodeDetector" in window)) {
+        setQrStatus("This browser cannot decode QR images. Try Chrome/Edge on Android or desktop.", "rose");
+        return;
+      }
+      try {
+        const detector = new BarcodeDetector({ formats: ["qr_code"] });
+        const bitmap = await createImageBitmap(file);
+        const codes = await detector.detect(bitmap);
+        bitmap.close();
+        if (!codes.length) throw new Error("No QR code found");
+        showQrDecoded(codes[0].rawValue);
+        setQrStatus("QR image decoded. Review it before opening.", "emerald");
+      } catch (error) {
+        setQrStatus("No QR code was found in that image.", "rose");
+      }
+      event.target.value = "";
+    });
+
+    // ---------- 05 / SOS LOCATION & SHARE ----------
+    let currentSOSLocation = null;
+    document.getElementById("sos-location-btn").addEventListener("click", () => {
+      const status = document.getElementById("sos-status");
+      if (!navigator.geolocation) {
+        status.textContent = "Geolocation is not supported by this browser.";
+        return;
+      }
+      status.textContent = "Requesting your location...";
+      navigator.geolocation.getCurrentPosition(position => {
+        currentSOSLocation = { lat: position.coords.latitude, lng: position.coords.longitude, accuracy: position.coords.accuracy };
+        status.innerHTML = `Location ready: ${currentSOSLocation.lat.toFixed(5)}, ${currentSOSLocation.lng.toFixed(5)} (accuracy about ${Math.round(currentSOSLocation.accuracy)} m).`;
+        showToast("Emergency location ready.");
+      }, () => {
+        status.textContent = "Location permission was denied or unavailable. You can still share a message without coordinates.";
+      }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
+    });
+
+    document.getElementById("sos-share-btn").addEventListener("click", async () => {
+      const status = document.getElementById("sos-status");
+      const locationText = currentSOSLocation
+        ? `My location: https://www.google.com/maps?q=${currentSOSLocation.lat},${currentSOSLocation.lng} (accuracy about ${Math.round(currentSOSLocation.accuracy)} m)`
+        : "My location is not available.";
+      const message = `EMERGENCY: I need help. Please call me and contact emergency services if you cannot reach me. ${locationText}`;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: "Emergency help needed", text: message });
+          status.textContent = "Emergency message opened in your device share sheet.";
+          return;
+        } catch (error) {
+          if (error.name === "AbortError") {
+            status.textContent = "Sharing was cancelled. Nothing was sent.";
+            return;
+          }
+        }
+      }
+      try {
+        await navigator.clipboard.writeText(message);
+        status.textContent = "Emergency message copied. Paste it into your trusted contact's chat.";
+      } catch (error) {
+        status.textContent = "Sharing is unavailable here. Select and copy the message manually from the status area.";
+      }
+    });
+
+    // ---------- 06 / SAATHI VAULT ----------
+    const VAULT_KEY = "ss_vault";
+    function loadVault() {
+      try { return JSON.parse(localStorage.getItem(VAULT_KEY) || "[]"); }
+      catch (error) { return []; }
+    }
+    function saveVaultScan(result) {
+      if (!result) return;
+      const vault = loadVault();
+      vault.unshift({ timestamp: new Date().toISOString(), text: result.text.slice(0, 180), score: result.score, verdict: result.verdict });
+      try {
+        localStorage.setItem(VAULT_KEY, JSON.stringify(vault.slice(0, 20)));
+      } catch (error) {
+        showToast("Local vault is unavailable in this browser.");
+        return;
+      }
+      renderVault();
+      showToast("Scan saved to your private local vault.");
+    }
+    function renderVault() {
+      const vault = loadVault();
+      document.getElementById("vault-count").textContent = `${vault.length} LOCAL SCAN${vault.length === 1 ? "" : "S"}`;
+      document.getElementById("vault-list").innerHTML = vault.length ? vault.map(item => `
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold ${item.verdict === "Likely Phishing" ? "text-rose-600" : item.verdict === "Suspicious" ? "text-amber-700" : "text-emerald-600"}">${escapeHtml(item.verdict)} · ${item.score}/100</span>
+            <span class="font-mono text-[10px] text-slate-400">${new Date(item.timestamp).toLocaleString()}</span>
+          </div>
+          <p class="text-xs text-slate-600 mt-2 line-clamp-2">${escapeHtml(item.text)}</p>
+        </div>
+      `).join("") : `<div class="py-10 text-center text-sm text-slate-500">No local scans yet. Analyze a message to create your private history.</div>`;
+    }
+    document.getElementById("vault-clear-btn").addEventListener("click", () => {
+      localStorage.removeItem(VAULT_KEY);
+      renderVault();
+      showToast("Local scan history cleared.");
+    });
+
+    // ---------- 07 / COMMON MOBILE SCAM PATTERNS ACCORDION ----------
+    const SCAM_PATTERNS = [
+      {
+        title: "Bank / KYC Suspension",
+        tag: "HIGH FREQUENCY",
+        example: "“Your account will be blocked today unless you update KYC at http://bit.ly/bank-fix.”",
+        flags: ["24-hour threat or fear of account freeze", "Sent from a personal mobile number", "Shortened link asking for PAN, password, or OTP"]
+      },
+      {
+        title: "Parcel & Delivery Fees",
+        tag: "IMPERSONATION",
+        example: "“Delivery failed! Pay a small ₹25 redelivery fee tonight so we don't return your package.”",
+        flags: ["Tiny fee meant to steal card or UPI details", "No real tracking number you recognize", "Unfamiliar domain like .xyz or .top"]
+      },
+      {
+        title: "Job / Part-Time Offer",
+        tag: "WHATSAPP LURE",
+        example: "“Earn ₹5,000 daily liking videos from home. Tap here to join our Telegram group.”",
+        flags: ["Unrealistic pay for very simple tasks", "Moves conversation quickly to Telegram/WhatsApp", "Eventually asks for a 'registration' deposit"]
+      },
+      {
+        title: "Fake OTP / Tech Support",
+        tag: "CREDENTIAL THEFT",
+        example: "“We sent a code by mistake—please reply with the 6-digit OTP to cancel your ₹19,999 order.”",
+        flags: ["Pressures you to read back a one-time code", "Creates panic about a large fake charge", "Real banks and apps never ask for your OTP"]
+      }
+    ];
+
+    document.getElementById("scam-accordion").innerHTML = SCAM_PATTERNS.map((item, idx) => `
+      <details class="group bg-white border border-slate-200 rounded-2xl shadow-card overflow-hidden" ${idx === 0 ? "open" : ""}>
+        <summary class="flex items-center justify-between gap-3 p-5 cursor-pointer list-none select-none hover:bg-slate-50 transition">
+          <div>
+            <span class="font-mono text-[10px] font-bold tracking-wider text-rose-600 uppercase">${item.tag}</span>
+            <h3 class="text-base font-bold text-slate-900 mt-0.5">${item.title}</h3>
+          </div>
+          <span class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold transition-transform group-open:rotate-45">+</span>
+        </summary>
+        <div class="px-5 pb-5 pt-1 space-y-3 border-t border-slate-100">
+          <p class="text-xs sm:text-sm italic text-slate-700 bg-slate-50 rounded-xl p-3 border border-slate-200">${item.example}</p>
+          <ul class="space-y-1.5 text-xs sm:text-sm text-slate-600 list-disc pl-5">
+            ${item.flags.map(f => `<li>${f}</li>`).join("")}
+          </ul>
+        </div>
+      </details>
+    `).join("");
+
+    // ---------- 08 / RECOVERY CHECKLIST ----------
+    const RECOVERY_STEPS = [
+      "Disconnect from Wi-Fi or turn on Airplane mode if you downloaded an unknown file.",
+      "Do NOT enter any more passwords, OTPs, or payment details on the opened page.",
+      "From a trusted device, change the password of the affected account and enable 2FA.",
+      "Call your bank or payment provider immediately if you shared card, UPI, or banking info.",
+      "Delete suspicious apps recently installed and review your phone's app permissions.",
+      "Block the sender number and report the phishing message to your carrier or cybercrime portal."
+    ];
+
+    const recoveryContainer = document.getElementById("recovery-items");
+    recoveryContainer.innerHTML = RECOVERY_STEPS.map((step, i) => `
+      <label class="flex items-start gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-200 hover:border-brandIndigo/40 cursor-pointer transition">
+        <input type="checkbox" class="recovery-check mt-0.5 w-5 h-5 rounded accent-brandIndigo shrink-0" data-step="${i + 1}" />
+        <span class="text-sm text-slate-700 leading-relaxed">${escapeHtml(step)}</span>
+      </label>
+    `).join("");
+
+    function updateRecoveryProgress() {
+      const checks = [...document.querySelectorAll(".recovery-check")];
+      const done = checks.filter(c => c.checked).length;
+      document.getElementById("recovery-count").textContent = `${done} of ${checks.length} completed`;
+      document.getElementById("recovery-bar").style.width = `${(done / checks.length) * 100}%`;
+    }
+    document.querySelectorAll(".recovery-check").forEach(c => c.addEventListener("change", () => {
+      const completed = [...document.querySelectorAll(".recovery-check")].filter(x => x.checked).map(x => Number(x.dataset.step));
+      localStorage.setItem("ss_recovery", JSON.stringify(completed));
+      updateRecoveryProgress();
+    }));
+    document.getElementById("recovery-reset-btn").addEventListener("click", () => {
+      document.querySelectorAll(".recovery-check").forEach(c => { c.checked = false; });
+      localStorage.removeItem("ss_recovery");
+      updateRecoveryProgress();
+      showToast("Recovery checklist reset.");
+    });
+
+    // ---------- 09 / DOWNLOAD JSON REPORT ----------
+    document.getElementById("download-report-btn").addEventListener("click", () => {
+      const payload = {
+        app: "Suraksha Saathi",
+        project: "Project No. 23: AI Phishing Message Detection for Mobile Users",
+        mode: "LOCAL_AI_ENGINE",
+        exportedAt: new Date().toISOString(),
+        latestMessageScan: latestMessageResult,
+        latestUrlInspection: latestUrlResult,
+        completedRecoverySteps: [...document.querySelectorAll(".recovery-check")]
+          .filter(c => c.checked)
+          .map(c => Number(c.dataset.step)),
+        sessionFeedbackLog: feedbackLog,
+        localVault: loadVault()
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "suraksha-saathi-report.json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Downloaded suraksha-saathi-report.json");
+    });
+
+    // ---------- INITIALIZE ----------
+    document.getElementById("message-input").value = MESSAGE_PRESETS.kyc;
+    renderAnalysisResult();
+    inspectUrl("https://www.hdfcbank.com/personal/pay");
+    renderVault();
+    const savedRecovery = JSON.parse(localStorage.getItem("ss_recovery") || "[]");
+    document.querySelectorAll(".recovery-check").forEach(c => { c.checked = savedRecovery.includes(Number(c.dataset.step)); });
+    updateRecoveryProgress();
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+  </script>
+</body>
+</html>
