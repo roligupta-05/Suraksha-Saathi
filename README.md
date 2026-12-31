@@ -7,8 +7,8 @@
 
 **Suraksha Saathi** is a privacy-first Progressive Web App (PWA) designed to help mobile users detect suspicious SMS, WhatsApp, and chat messages—including urgent bank/KYC, UPI, and Hinglish scam patterns—before clicking harmful links or sharing sensitive credentials.
 
-- **Live Demo:** `<your-deployment-url>`
-- **Repository:** [github.com/roligupta-05/suraksha-saathi](https://github.com/roligupta-05/suraksha-saathi)
+- **Live Demo:** https://suraksha22.netlify.app/icons/auth.html
+- **Repository:** https://github.com/roligupta-05/suraksha-saathi
 
 ---
 
