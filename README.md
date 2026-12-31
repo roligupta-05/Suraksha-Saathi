@@ -51,5 +51,3 @@ User Message / URL
 │  • Prints Precision, Recall, F1 & Confusion Matrix       │
 │  • Saves reusable model artifact (phish_model.joblib)    │
 └──────────────────────────────────────────────────────────┘
-
-Live demo:  `http://localhost:5501`.
