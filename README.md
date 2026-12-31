@@ -11,6 +11,14 @@
 
 ---
 
+## Account access
+
+The app displays its login/register screen before the safety tools. GitHub Pages is static hosting, so accounts are stored only in the current browser. Passwords are salted and hashed with Web Crypto PBKDF2, and the active session uses session storage.
+
+The supplied `icons/auth.html` page is now the first entry page. Registration and login use its local browser account store; successful login redirects to `index.html`, where the safety tools are displayed. The app recognizes the supplied page's `ss_auth_session` session key.
+
+This local account gate is suitable for a portfolio/demo deployment. It is **not** production multi-user authentication. Real accounts, password recovery, account lockout, and server-side security require a backend or identity provider.
+
 ## 1. Problem Statement
 
 Mobile users routinely receive fraudulent messages disguised as urgent bank alerts, KYC renewals, UPI cashback offers, electricity bill warnings, or courier updates. Many attackers combine:

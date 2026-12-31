@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Suraksha Saathi — Login & Registration</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-hero: #0f172a;
+      --bg-card: #ffffff;
+      --bg-soft: #f8fafc;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --accent: #06b6d4;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --warn: #d97706;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Open Sans', sans-serif;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(79, 70, 229, 0.25), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(6, 182, 212, 0.22), transparent 40%),
+        var(--bg-hero);
+      padding: 20px;
+      color: var(--text-main);
+    }
+
+    .auth-shell {
+      width: 100%;
+      max-width: 920px;
+      background: var(--bg-card);
+      border-radius: 20px;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand-panel {
+      background: linear-gradient(155deg, #1e1b4b 0%, #312e81 55%, #0e7490 100%);
+      color: #f8fafc;
+      padding: 44px 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.12);
+      padding: 6px 12px;
+      border-radius: 999px;
+      width: fit-content;
+    }
+
+    .brand-panel h1 {
+      font-family: 'Lora', serif;
+      font-size: 2rem;
+      line-height: 1.25;
+      margin: 24px 0 14px;
+    }
+
+    .brand-panel p {
+      color: #cbd5e1;
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+
+    .feature-list {
+      margin-top: 28px;
+      list-style: none;
+      display: grid;
+      gap: 12px;
+      font-size: 0.9rem;
+      color: #e2e8f0;
+    }
+
+    .feature-list li::before {
+      content: "✓";
+      color: #67e8f9;
+      font-weight: 700;
+      margin-right: 10px;
+    }
+
+    .form-panel {
+      padding: 40px 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 24px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 10px;
+      border-radius: 9px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    .alert {
+      display: none;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 0.875rem;
+      margin-bottom: 16px;
+      font-weight: 500;
+    }
+
+    .alert.error {
+      display: block;
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+
+    .alert.success {
+      display: block;
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid #a7f3d0;
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #334155;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .field input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    }
+
+    .toggle-pass {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .strength-meter {
+      margin-top: 8px;
+    }
+
+    .strength-bar {
+      height: 5px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .strength-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.25s ease, background-color 0.25s ease;
+    }
+
+    .strength-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      display: block;
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      color: #ffffff;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 6px;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+
+    .submit-btn:hover {
+      opacity: 0.95;
+      transform: translateY(-1px);
+    }
+
+    .hint {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      text-align: center;
+      margin-top: 16px;
+    }
+
+    .dashboard {
+      display: none;
+      text-align: center;
+    }
+
+    .avatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      margin: 0 auto 14px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+
+    .dashboard h2 {
+      font-family: 'Lora', serif;
+      margin-bottom: 6px;
+    }
+
+    .dashboard p {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      margin-bottom: 20px;
+    }
+
+    .info-card {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: left;
+      font-size: 0.88rem;
+      margin-bottom: 20px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .logout-btn {
+      width: 100%;
+      padding: 11px;
+      border: 1px solid #fecaca;
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 760px) {
+      .auth-shell {
+        grid-template-columns: 1fr;
+      }
+      .brand-panel {
+        padding: 28px 24px;
+      }
+      .form-panel {
+        padding: 28px 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="auth-shell">
+    <section class="brand-panel">
+      <div>
+        <span class="brand-badge">🛡️ Suraksha Saathi</span>
+        <h1>Secure access for smarter mobile safety.</h1>
+        <p>Create an account or sign in to access your local dashboard. Built with clean validation, password strength checks, and session persistence.</p>
+        <ul class="feature-list">
+          <li>Real-time password strength indicator</li>
+          <li>Client-side validation & duplicate protection</li>
+          <li>Persistent login session via LocalStorage</li>
+          <li>SHA-256 demo hashing (Web Crypto API)</li>
+        </ul>
+      </div>
+      <p style="font-size: 0.78rem; color: #94a3b8; margin-top: 28px;">
+        Demo build — runs 100% locally in your browser with no external server.
+      </p>
+    </section>
+
+    <section class="form-panel">
+      <div id="authView">
+        <div class="tabs">
+          <button type="button" class="tab-btn active" id="loginTab">Login</button>
+          <button type="button" class="tab-btn" id="registerTab">Register</button>
+        </div>
+
+        <div id="alertBox" class="alert" role="alert"></div>
+
+        <!-- Login Form -->
+        <form id="loginForm" novalidate>
+          <div class="field">
+            <label for="loginEmail">Email Address</label>
+            <input type="email" id="loginEmail" placeholder="you@example.com" required />
+          </div>
+          <div class="field">
+            <label for="loginPassword">Password</label>
+            <div class="input-wrap">
+              <input type="password" id="loginPassword" placeholder="Enter your password" required />
+              <button type="button" class="toggle-pass" data-target="loginPassword">Show</button>
+            </div>
+          </div>
+          <button type="submit" class="submit-btn">Sign In</button>
+          <p class="hint">Don't have an account? Switch to <strong>Register</strong> above.</p>
+        </form>
+
+        <!-- Register Form -->
+        <form id="registerForm" class="hidden" novalidate>
+          <div class="field">
+            <label for="regName">Full Name</label>
+            <input type="text" id="regName" placeholder="e.g. Roli Gupta" required />
+          </div>
+          <div class="field">
+            <label for="regEmail">Email Address</label>
+            <input type="email" id="regEmail" placeholder="you@example.com" required />
+          </div>
+          <div class="field">
+            <label for="regPassword">Password</label>
+            <div class="input-wrap">
+              <input type="password" id="regPassword" placeholder="Minimum 6 characters" required />
+              <button type="button" class="toggle-pass" data-target="regPassword">Show</button>
+            </div>
+            <div class="strength-meter">
+              <div class="strength-bar">
+                <div class="strength-fill" id="strengthFill"></div>
+              </div>
+              <span class="strength-label" id="strengthLabel">Strength: —</span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="regConfirm">Confirm Password</label>
+            <input type="password" id="regConfirm" placeholder="Re-enter password" required />
+          </div>
+          <button type="submit" class="submit-btn">Create Account</button>
+        </form>
+      </div>
+
+      <!-- Dashboard View -->
+      <div id="dashboardView" class="dashboard">
+        <div class="avatar" id="userAvatar">U</div>
+        <h2 id="welcomeTitle">Welcome back!</h2>
+        <p>You are securely signed in to your local demo session.</p>
+        <div class="info-card">
+          <div><strong>Name:</strong> <span id="dashName">—</span></div>
+          <div><strong>Email:</strong> <span id="dashEmail">—</span></div>
+          <div><strong>Signed in at:</strong> <span id="dashTime">—</span></div>
+        </div>
+        <button type="button" class="logout-btn" id="logoutBtn">Log Out</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const USERS_KEY = 'ss_auth_users';
+    const SESSION_KEY = 'ss_auth_session';
+
+    const loginTab = document.getElementById('loginTab');
+    const registerTab = document.getElementById('registerTab');
+    const loginForm = document.getElementById('loginForm');
+    const registerForm = document.getElementById('registerForm');
+    const alertBox = document.getElementById('alertBox');
+    const authView = document.getElementById('authView');
+    const dashboardView = document.getElementById('dashboardView');
+
+    function showAlert(message, type = 'error') {
+      alertBox.textContent = message;
+      alertBox.className = `alert ${type}`;
+    }
+
+    function clearAlert() {
+      alertBox.className = 'alert';
+      alertBox.textContent = '';
+    }
+
+    function switchTab(mode) {
+      clearAlert();
+      const isLogin = mode === 'login';
+      loginTab.classList.toggle('active', isLogin);
+      registerTab.classList.toggle('active', !isLogin);
+      loginForm.classList.toggle('hidden', !isLogin);
+      registerForm.classList.toggle('hidden', isLogin);
+    }
+
+    loginTab.addEventListener('click', () => switchTab('login'));
+    registerTab.addEventListener('click', () => switchTab('register'));
+
+    document.querySelectorAll('.toggle-pass').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.dataset.target);
+        const isHidden = input.type === 'password';
+        input.type = isHidden ? 'text' : 'password';
+        btn.textContent = isHidden ? 'Hide' : 'Show';
+      });
+    });
+
+    function bytesToHex(bytes) {
+      return Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function hexToBytes(hex) {
+      return Uint8Array.from(hex.match(/.{2}/g).map((byte) => parseInt(byte, 16)));
+    }
+
+    async function hashPassword(password, saltHex) {
+      const salt = saltHex ? hexToBytes(saltHex) : crypto.getRandomValues(new Uint8Array(16));
+      const encoder = new TextEncoder();
+      const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']);
+      const bits = await crypto.subtle.deriveBits(
+        { name: 'PBKDF2', salt, iterations: 120000, hash: 'SHA-256' },
+        key,
+        256
+      );
+      return { hash: bytesToHex(new Uint8Array(bits)), salt: bytesToHex(salt) };
+    }
+
+    async function legacyHashPassword(password) {
+      const data = new TextEncoder().encode(password);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+      return bytesToHex(new Uint8Array(hashBuffer));
+    }
+
+    function getUsers() {
+      return JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
+    }
+
+    function saveUsers(users) {
+      localStorage.setItem(USERS_KEY, JSON.stringify(users));
+    }
+
+    function isValidEmail(email) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    }
+
+    // Password strength meter
+    const regPassword = document.getElementById('regPassword');
+    const strengthFill = document.getElementById('strengthFill');
+    const strengthLabel = document.getElementById('strengthLabel');
+
+    regPassword.addEventListener('input', () => {
+      const val = regPassword.value;
+      let score = 0;
+      if (val.length >= 6) score++;
+      if (val.length >= 10) score++;
+      if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score++;
+      if (/\d/.test(val)) score++;
+      if (/[^A-Za-z0-9]/.test(val)) score++;
+
+      const levels = [
+        { width: '0%', color: '#e2e8f0', text: 'Strength: —' },
+        { width: '25%', color: '#dc2626', text: 'Strength: Weak' },
+        { width: '50%', color: '#d97706', text: 'Strength: Fair' },
+        { width: '75%', color: '#0284c7', text: 'Strength: Good' },
+        { width: '100%', color: '#059669', text: 'Strength: Strong' },
+      ];
+      const idx = val.length === 0 ? 0 : Math.min(4, Math.max(1, score - 1));
+      strengthFill.style.width = levels[idx].width;
+      strengthFill.style.backgroundColor = levels[idx].color;
+      strengthLabel.textContent = levels[idx].text;
+    });
+
+    // Register
+    registerForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearAlert();
+
+      const name = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim().toLowerCase();
+      const password = regPassword.value;
+      const confirm = document.getElementById('regConfirm').value;
+
+      if (name.length < 2) return showAlert('Please enter your full name.');
+      if (!isValidEmail(email)) return showAlert('Please enter a valid email address.');
+      if (password.length < 6) return showAlert('Password must be at least 6 characters long.');
+      if (password !== confirm) return showAlert('Passwords do not match.');
+
+      const users = getUsers();
+      if (users.some((u) => u.email === email)) {
+        return showAlert('An account with this email already exists.');
+      }
+
+      const credential = await hashPassword(password);
+      users.push({ name, email, passwordHash: credential.hash, salt: credential.salt });
+      saveUsers(users);
+
+      registerForm.reset();
+      strengthFill.style.width = '0%';
+      strengthLabel.textContent = 'Strength: —';
+      switchTab('login');
+      showAlert('Account created successfully! Please sign in.', 'success');
+    });
+
+    // Login
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearAlert();
+
+      const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+      const password = document.getElementById('loginPassword').value;
+
+      if (!isValidEmail(email) || !password) {
+        return showAlert('Please enter both your email and password.');
+      }
+
+      const users = getUsers();
+      const user = users.find((u) => u.email === email);
+      if (!user) return showAlert('No account found with that email.');
+
+      const passwordHash = user.salt
+        ? (await hashPassword(password, user.salt)).hash
+        : await legacyHashPassword(password);
+      if (user.passwordHash !== passwordHash) {
+        return showAlert('Incorrect password. Please try again.');
+      }
+
+      const session = {
+        name: user.name,
+        email: user.email,
+        loggedInAt: new Date().toLocaleString(),
+      };
+      localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      window.location.replace("../index.html");
+    });
+
+    function renderDashboard(session) {
+      authView.classList.add('hidden');
+      dashboardView.style.display = 'block';
+      document.getElementById('userAvatar').textContent = session.name.charAt(0).toUpperCase();
+      document.getElementById('welcomeTitle').textContent = `Welcome, ${session.name}!`;
+      document.getElementById('dashName').textContent = session.name;
+      document.getElementById('dashEmail').textContent = session.email;
+      document.getElementById('dashTime').textContent = session.loggedInAt;
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      localStorage.removeItem(SESSION_KEY);
+      dashboardView.style.display = 'none';
+      authView.classList.remove('hidden');
+      loginForm.reset();
+      switchTab('login');
+      showAlert('You have been logged out.', 'success');
+    });
+
+    // Restore session on load
+    const activeSession = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+    if (activeSession) {
+      window.location.replace("../index.html");
+    }
+  </script>
+</body>
+</html>
